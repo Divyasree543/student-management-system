@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduSphere | Student Management Dashboard</title>
+    
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>EduSphere</h1>
+                    <span>Student Management System</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- Database Indicator -->
+                <div id="db-indicator" class="db-indicator sqlite-mode" title="Click to view database mode details">
+                    <i class="fa-solid fa-database"></i>
+                    <span id="db-mode-text">SQLite Active</span>
+                </div>
+                
+                <!-- Light/Dark Mode Switcher -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle dark/light theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+        
+        <!-- Dashboard Statistics -->
+        <section class="stats-section">
+            <div class="stat-card total-students-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="stat-total-count">0</h3>
+                    <p>Total Registered Students</p>
+                </div>
+            </div>
+            
+            <div class="stat-card active-courses-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="stat-courses-count">0</h3>
+                    <p>Active Courses</p>
+                </div>
+            </div>
+            
+            <div class="stat-card db-status-card">
+                <div class="stat-icon">
+                    <i class="fa-solid fa-server"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="stat-server-status">Online</h3>
+                    <p>API Server Status</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Main Grid Layout -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Panel: Responsive Registration Form Card -->
+            <section class="form-container">
+                <div class="glass-card form-card">
+                    <div class="card-header">
+                        <div class="header-icon">
+                            <i id="form-icon" class="fa-solid fa-user-plus"></i>
+                        </div>
+                        <div class="header-titles">
+                            <h2 id="form-title">Register Student</h2>
+                            <p id="form-subtitle">Add a new student profile to the directory</p>
+                        </div>
+                    </div>
+                    
+                    <form id="student-form" novalidate>
+                        <!-- Hidden field to track updating student id -->
+                        <input type="hidden" id="student-id" name="id">
+                        
+                        <!-- Name Field -->
+                        <div class="form-group" id="group-name">
+                            <label for="student-name">
+                                <i class="fa-solid fa-user"></i> Student Name
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="text" id="student-name" name="name" placeholder="John Doe" required autocomplete="off">
+                                <i class="fa-solid fa-circle-check validation-icon success"></i>
+                                <i class="fa-solid fa-triangle-exclamation validation-icon error"></i>
+                            </div>
+                            <small class="error-message" id="error-name">Please enter a valid name (alphabets only).</small>
+                        </div>
+                        
+                        <!-- Email Field -->
+                        <div class="form-group" id="group-email">
+                            <label for="student-email">
+                                <i class="fa-solid fa-envelope"></i> Email Address
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="email" id="student-email" name="email" placeholder="johndoe@example.com" required autocomplete="off">
+                                <i class="fa-solid fa-circle-check validation-icon success"></i>
+                                <i class="fa-solid fa-triangle-exclamation validation-icon error"></i>
+                            </div>
+                            <small class="error-message" id="error-email">Please enter a valid email address.</small>
+                        </div>
+                        
+                        <!-- Mobile Number Field -->
+                        <div class="form-group" id="group-mobile">
+                            <label for="student-mobile">
+                                <i class="fa-solid fa-phone"></i> Mobile Number
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="tel" id="student-mobile" name="mobile" placeholder="+1234567890 or 9876543210" required autocomplete="off">
+                                <i class="fa-solid fa-circle-check validation-icon success"></i>
+                                <i class="fa-solid fa-triangle-exclamation validation-icon error"></i>
+                            </div>
+                            <small class="error-message" id="error-mobile">Please enter a valid mobile number (10 to 15 digits).</small>
+                        </div>
+                        
+                        <!-- Course Field -->
+                        <div class="form-group" id="group-course">
+                            <label for="student-course">
+                                <i class="fa-solid fa-graduation-cap"></i> Enrolled Course
+                            </label>
+                            <div class="input-wrapper">
+                                <select id="student-course" name="course" required>
+                                    <option value="" disabled selected hidden>Select Enrolled Course</option>
+                                    <option value="Computer Science Engineering">Computer Science Engineering</option>
+                                    <option value="Data Science & Artificial Intelligence">Data Science & AI</option>
+                                    <option value="Information Technology">Information Technology</option>
+                                    <option value="Electronics & Communication">Electronics & Comm.</option>
+                                    <option value="Business Administration">Business Administration</option>
+                                    <option value="Mechanical Engineering">Mechanical Engineering</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down select-arrow"></i>
+                                <i class="fa-solid fa-circle-check validation-icon success dropdown-success"></i>
+                                <i class="fa-solid fa-triangle-exclamation validation-icon error dropdown-error"></i>
+                            </div>
+                            <small class="error-message" id="error-course">Please select a course.</small>
+                        </div>
+                        
+                        <!-- Form Actions Buttons -->
+                        <div class="form-actions">
+                            <button type="button" id="btn-cancel" class="btn btn-secondary hidden">
+                                <i class="fa-solid fa-xmark"></i> Cancel Update
+                            </button>
+                            <button type="submit" id="btn-submit" class="btn btn-primary">
+                                <i class="fa-solid fa-floppy-disk"></i> <span id="submit-text">Register Student</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            
+            <!-- Right Panel: Student Directory and Table -->
+            <section class="directory-container">
+                <div class="glass-card directory-card">
+                    <div class="directory-header">
+                        <div class="header-titles">
+                            <h2>Student Directory</h2>
+                            <p>Manage and monitor all student files</p>
+                        </div>
+                        
+                        <!-- Premium Search Container -->
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="search-input" placeholder="Search by name, email, phone or course...">
+                            <button id="clear-search" class="clear-search-btn hidden" title="Clear Search">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Table wrapper for clean scrollbar -->
+                    <div class="table-responsive">
+                        <table id="students-table" class="students-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Student Details</th>
+                                    <th>Mobile</th>
+                                    <th>Course Enrolled</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="students-list">
+                                <!-- Dynamic records injected here by JS -->
+                                <tr class="table-loading">
+                                    <td colspan="5">
+                                        <div class="spinner-container">
+                                            <div class="spinner"></div>
+                                            <p>Fetching student records...</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Empty directory state -->
+                    <div id="empty-state" class="empty-state hidden">
+                        <div class="empty-icon">
+                            <i class="fa-regular fa-folder-open"></i>
+                        </div>
+                        <h3>No Students Found</h3>
+                        <p id="empty-state-msg">The directory is empty. Register a student using the form on the left.</p>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+        
+        <!-- Modern Footer -->
+        <footer class="app-footer-bar">
+            <p>&copy; 2026 EduSphere Inc. All rights reserved. Crafted with <i class="fa-solid fa-heart heart-icon"></i> for absolute perfection.</p>
+        </footer>
+    </div>
+    
+    <!-- Floating Toast Notification Wrapper -->
+    <div id="toast-container" class="toast-container"></div>
+    
+    <!-- Premium Interactive Delete Modal -->
+    <div id="confirm-modal" class="modal-overlay hidden">
+        <div class="glass-card modal-card">
+            <div class="modal-header">
+                <i class="fa-solid fa-triangle-exclamation modal-alert-icon"></i>
+                <h3>Confirm Deletion</h3>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="delete-student-name">the student</strong>'s profile?</p>
+                <p class="warning-text"><i class="fa-solid fa-circle-info"></i> This action is permanent and cannot be undone.</p>
+            </div>
+            <div class="modal-actions">
+                <button id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+                <button id="modal-delete-btn" class="btn btn-danger">Delete Profile</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
