@@ -1,20 +1,9 @@
-/**
- * EduSphere Student Management Dashboard
- * Client-Side JavaScript Application
- * Handles: Form Validation, CRUD REST API calls, UI themes, and Toasts.
- */
-
 document.addEventListener('DOMContentLoaded', () => {
-    // --- Application State ---
     let students = [];
     let isUpdating = false;
     let studentIdToDelete = null;
 
-    // --- DOM Elements ---
-    const appHtml = document.documentElement;
     const themeToggleBtn = document.getElementById('theme-toggle');
-    
-    // Form Elements
     const studentForm = document.getElementById('student-form');
     const studentIdInput = document.getElementById('student-id');
     const nameInput = document.getElementById('student-name');
@@ -27,83 +16,65 @@ document.addEventListener('DOMContentLoaded', () => {
     const formTitle = document.getElementById('form-title');
     const formSubtitle = document.getElementById('form-subtitle');
     const formIcon = document.getElementById('form-icon');
-
-    // List and Search
     const searchInput = document.getElementById('search-input');
     const clearSearchBtn = document.getElementById('clear-search');
     const studentsList = document.getElementById('students-list');
     const emptyState = document.getElementById('empty-state');
-    
-    // Stats & Indicators
     const statTotalCount = document.getElementById('stat-total-count');
     const statCoursesCount = document.getElementById('stat-courses-count');
     const dbIndicator = document.getElementById('db-indicator');
     const dbModeText = document.getElementById('db-mode-text');
-    
-    // Modal Elements
     const confirmModal = document.getElementById('confirm-modal');
     const modalCancelBtn = document.getElementById('modal-cancel-btn');
     const modalDeleteBtn = document.getElementById('modal-delete-btn');
     const deleteStudentName = document.getElementById('delete-student-name');
-    
-    // Toast Container
     const toastContainer = document.getElementById('toast-container');
 
-    // --- 1. Theme Configuration ---
-    // Load persisted theme or default to system dark preference
     const savedTheme = localStorage.getItem('theme') || 'dark';
-    appHtml.setAttribute('data-theme', savedTheme);
+    document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeIcon(savedTheme);
 
     themeToggleBtn.addEventListener('click', () => {
-        const currentTheme = appHtml.getAttribute('data-theme');
+        const currentTheme = document.documentElement.getAttribute('data-theme');
         const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        appHtml.setAttribute('data-theme', newTheme);
+        document.documentElement.setAttribute('data-theme', newTheme);
         localStorage.setItem('theme', newTheme);
         updateThemeIcon(newTheme);
-        showToast('Theme Changed', `Switched to ${newTheme} mode successfully!`, 'success');
+        showToast('Theme Changed', `Switched to ${newTheme} mode!`, 'success');
     });
 
     function updateThemeIcon(theme) {
         const icon = themeToggleBtn.querySelector('i');
-        if (theme === 'dark') {
-            icon.className = 'fa-solid fa-sun';
-            themeToggleBtn.style.color = '#eab308'; // glowing yellow sun
-        } else {
-            icon.className = 'fa-solid fa-moon';
-            themeToggleBtn.style.color = '';
-        }
+        icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        themeToggleBtn.style.color = theme === 'dark' ? '#eab308' : '';
     }
 
-    // --- 2. Live Front-End Validations ---
     const validators = {
         name: (val) => {
             const trimmed = val.trim();
-            if (!trimmed) return "Student name is required.";
-            if (trimmed.length < 2) return "Name must be at least 2 characters.";
-            if (!/^[a-zA-Z\s]+$/.test(trimmed)) return "Name can only contain alphabets and spaces.";
-            return null; // Valid
+            if (!trimmed) return "Name is required.";
+            if (trimmed.length < 2) return "Must be at least 2 letters.";
+            if (!/^[a-zA-Z\s]+$/.test(trimmed)) return "Name must be only alphabets.";
+            return null;
         },
         email: (val) => {
             const trimmed = val.trim();
-            if (!trimmed) return "Email address is required.";
-            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-            if (!emailRegex.test(trimmed)) return "Please enter a valid email address.";
-            return null; // Valid
+            if (!trimmed) return "Email is required.";
+            if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmed)) return "Invalid email address.";
+            return null;
         },
         mobile: (val) => {
             const trimmed = val.trim();
-            if (!trimmed) return "Mobile number is required.";
-            if (!/^\+?[0-9]{10,15}$/.test(trimmed)) return "Mobile must be 10-15 digits (optional '+' prefix).";
-            return null; // Valid
+            if (!trimmed) return "Mobile is required.";
+            if (!/^\+?[0-9]{10,15}$/.test(trimmed)) return "Must be 10-15 digits.";
+            return null;
         },
         course: (val) => {
-            if (!val || val === "") return "Course selection is required.";
-            return null; // Valid
+            if (!val || val === "") return "Select a course.";
+            return null;
         }
     };
 
-    // Attach real-time validation event listeners
     const fieldsToValidate = [
         { input: nameInput, key: 'name', group: 'group-name', errorLbl: 'error-name' },
         { input: emailInput, key: 'email', group: 'group-email', errorLbl: 'error-email' },
@@ -112,29 +83,23 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     fieldsToValidate.forEach(({ input, key, group, errorLbl }) => {
-        const validateHandler = () => {
+        const handler = () => {
             const error = validators[key](input.value);
             const groupEl = document.getElementById(group);
             const errorEl = document.getElementById(errorLbl);
-            
             if (error) {
                 groupEl.classList.remove('is-valid');
                 groupEl.classList.add('is-invalid');
                 errorEl.textContent = error;
-                return false;
             } else {
                 groupEl.classList.remove('is-invalid');
                 groupEl.classList.add('is-valid');
                 errorEl.textContent = '';
-                return true;
             }
         };
-
-        input.addEventListener('input', validateHandler);
-        input.addEventListener('blur', validateHandler);
-        if (input.tagName === 'SELECT') {
-            input.addEventListener('change', validateHandler);
-        }
+        input.addEventListener('input', handler);
+        input.addEventListener('blur', handler);
+        if (input.tagName === 'SELECT') input.addEventListener('change', handler);
     });
 
     function validateFullForm() {
@@ -143,66 +108,42 @@ document.addEventListener('DOMContentLoaded', () => {
             const error = validators[key](input.value);
             const groupEl = document.getElementById(group);
             const errorEl = document.getElementById(errorLbl);
-            
             if (error) {
-                groupEl.classList.remove('is-valid');
                 groupEl.classList.add('is-invalid');
                 errorEl.textContent = error;
                 isFormValid = false;
             } else {
                 groupEl.classList.remove('is-invalid');
-                groupEl.classList.add('is-valid');
-                errorEl.textContent = '';
             }
         });
         return isFormValid;
     }
 
-    function clearFormValidationStyles() {
-        fieldsToValidate.forEach(({ group }) => {
-            const groupEl = document.getElementById(group);
-            groupEl.classList.remove('is-valid', 'is-invalid');
-        });
-    }
-
-    // --- 3. REST API operations ---
-
-    // VIEW/SEARCH Operations
     async function fetchStudents(searchQuery = '') {
         showLoadingState();
         try {
-            const url = searchQuery 
-                ? `/api/students?search=${encodeURIComponent(searchQuery)}` 
-                : '/api/students';
-                
+            const url = searchQuery ? `/api/students?search=${encodeURIComponent(searchQuery)}` : '/api/students';
             const response = await fetch(url);
             const data = await response.json();
-            
             if (data.success) {
                 students = data.students;
                 updateStats();
                 renderStudentsTable();
                 updateDbIndicator(data.db_mode);
-            } else {
-                showToast('API Error', data.message || 'Failed to fetch student list.', 'error');
             }
         } catch (error) {
-            console.error('Fetch Error:', error);
-            showToast('Connection Error', 'Could not establish connection to the backend server.', 'error');
+            showToast('Connection Error', 'Could not reach Flask API.', 'error');
         }
     }
 
-    // ADD / UPDATE Form Submission
     studentForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
-        // Run full client-side validations
         if (!validateFullForm()) {
-            showToast('Validation Failed', 'Please review the highlighted fields in red before submitting.', 'warning');
+            showToast('Check Fields', 'Fill in all fields correctly.', 'warning');
             return;
         }
 
-        const studentData = {
+        const payload = {
             name: nameInput.value.trim(),
             email: emailInput.value.trim(),
             mobile: mobileInput.value.trim(),
@@ -213,42 +154,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             let response, data;
-            
             if (isUpdating && currentId) {
-                // UPDATE Operation (PUT)
                 btnSubmit.disabled = true;
                 submitText.textContent = "Updating...";
-                
                 response = await fetch(`/api/students/${currentId}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(studentData)
+                    body: JSON.stringify(payload)
                 });
-                
                 data = await response.json();
-                
                 if (data.success) {
-                    showToast('Student Updated', `${studentData.name} has been successfully updated.`, 'success');
+                    showToast('Updated!', 'Student file updated successfully.', 'success');
                     resetFormState();
                     fetchStudents(searchInput.value.trim());
                 } else {
                     handleBackendValidationErrors(data);
                 }
             } else {
-                // ADD Operation (POST)
                 btnSubmit.disabled = true;
                 submitText.textContent = "Registering...";
-                
                 response = await fetch('/api/students', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(studentData)
+                    body: JSON.stringify(payload)
                 });
-                
                 data = await response.json();
-                
                 if (data.success) {
-                    showToast('Student Registered', `${studentData.name} has been added to the directory.`, 'success');
+                    showToast('Registered!', 'Student file created successfully.', 'success');
                     resetFormState();
                     fetchStudents();
                 } else {
@@ -256,99 +188,66 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         } catch (error) {
-            console.error('Submit Error:', error);
-            showToast('Network Error', 'An unexpected error occurred while communicating with the server.', 'error');
+            showToast('Network Error', 'Failed to communicate with Flask.', 'error');
         } finally {
             btnSubmit.disabled = false;
             submitText.textContent = isUpdating ? "Update Profile" : "Register Student";
         }
     });
 
-    // Handle validations sent back by Flask server
     function handleBackendValidationErrors(data) {
         if (data.errors) {
-            // Apply errors visual styles
             Object.keys(data.errors).forEach(key => {
-                const errorMsg = data.errors[key];
-                const inputEl = document.getElementById(`student-${key}`);
                 const groupEl = document.getElementById(`group-${key}`);
                 const errorEl = document.getElementById(`error-${key}`);
-                
                 if (groupEl && errorEl) {
-                    groupEl.classList.remove('is-valid');
                     groupEl.classList.add('is-invalid');
-                    errorEl.textContent = errorMsg;
+                    errorEl.textContent = data.errors[key];
                 }
             });
-            showToast('Submission Rejected', 'Server validations failed. Check the form for details.', 'error');
         } else {
-            showToast('Operation Failed', data.message || 'The server rejected the operation.', 'error');
+            showToast('Rejected', data.message || 'Operation failed.', 'error');
         }
     }
 
-    // Populate form in EDIT mode
     window.startEditStudent = function(id) {
         const student = students.find(s => s.id === id);
         if (!student) return;
-
         isUpdating = true;
-        
-        // Update Form Headers
         formTitle.textContent = "Update Student Profile";
         formSubtitle.textContent = `Modifying registration record for #${id}`;
         formIcon.className = "fa-solid fa-user-pen";
         submitText.textContent = "Update Profile";
-        
-        // Show Cancel button
         btnCancel.classList.remove('hidden');
 
-        // Prepopulate inputs
         studentIdInput.value = student.id;
         nameInput.value = student.name;
         emailInput.value = student.email;
         mobileInput.value = student.mobile;
         courseSelect.value = student.course;
 
-        // Clear previous visual validations and set current as valid
-        clearFormValidationStyles();
         fieldsToValidate.forEach(({ group }) => {
+            document.getElementById(group).classList.remove('is-invalid');
             document.getElementById(group).classList.add('is-valid');
         });
-
-        // Scroll to form on mobile
-        window.scrollTo({
-            top: studentForm.getBoundingClientRect().top + window.scrollY - 100,
-            behavior: 'smooth'
-        });
-
-        showToast('Editing Record', `Loaded details for student: ${student.name}`, 'warning');
     };
 
-    // Resets updating state back to registering state
-    btnCancel.addEventListener('click', () => {
-        resetFormState();
-        showToast('Edit Cancelled', 'Returned to registration mode.', 'secondary');
-    });
+    btnCancel.addEventListener('click', resetFormState);
 
     function resetFormState() {
         isUpdating = false;
         studentForm.reset();
         studentIdInput.value = "";
-        
-        // Restore Form Headers
         formTitle.textContent = "Register Student";
         formSubtitle.textContent = "Add a new student profile to the directory";
         formIcon.className = "fa-solid fa-user-plus";
         submitText.textContent = "Register Student";
-        
-        // Hide cancel button
         btnCancel.classList.add('hidden');
-        
-        // Clear all success/error indicator styles
-        clearFormValidationStyles();
+        fieldsToValidate.forEach(({ group }) => {
+            document.getElementById(group).classList.remove('is-valid', 'is-invalid');
+        });
     }
 
-    // DELETE Action flow
     window.triggerDeleteStudent = function(id, name) {
         studentIdToDelete = id;
         deleteStudentName.textContent = name;
@@ -362,61 +261,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
     modalDeleteBtn.addEventListener('click', async () => {
         if (!studentIdToDelete) return;
-
         confirmModal.classList.add('hidden');
-        const studentName = deleteStudentName.textContent;
-
         try {
-            const response = await fetch(`/api/students/${studentIdToDelete}`, {
-                method: 'DELETE'
-            });
+            const response = await fetch(`/api/students/${studentIdToDelete}`, { method: 'DELETE' });
             const data = await response.json();
-
             if (data.success) {
-                showToast('Record Deleted', `Successfully deleted ${studentName}'s profile.`, 'success');
+                showToast('Deleted', 'Student has been removed.', 'success');
                 fetchStudents(searchInput.value.trim());
-            } else {
-                showToast('Deletion Failed', data.message || 'Could not complete deletion.', 'error');
             }
         } catch (error) {
-            console.error('Delete Error:', error);
-            showToast('Network Error', 'An error occurred during server deletion request.', 'error');
+            showToast('Delete Error', 'Failed to execute deletion.', 'error');
         } finally {
             studentIdToDelete = null;
         }
     });
 
-    // --- 4. Render Table and UI Components ---
-    
     function renderStudentsTable() {
         studentsList.innerHTML = '';
-
         if (students.length === 0) {
             emptyState.classList.remove('hidden');
             document.getElementById('students-table').style.display = 'none';
-            
-            // Adjust message if empty because of active search
-            const query = searchInput.value.trim();
-            document.getElementById('empty-state-msg').textContent = query
-                ? `No student records matched your search query: "${query}".`
-                : "The directory is empty. Register a student using the form on the left.";
             return;
         }
-
         emptyState.classList.add('hidden');
         document.getElementById('students-table').style.display = 'table';
 
         students.forEach(student => {
             const tr = document.createElement('tr');
-            tr.style.animation = 'fadeInUp 0.35s ease forwards';
-            
-            // Generate Avatar Initials
             const initials = student.name.split(' ').map(n => n[0]).slice(0, 2).join('');
-
             tr.innerHTML = `
-                <td data-label="ID">
-                    <span style="font-weight:700; color:var(--text-muted)">#${student.id}</span>
-                </td>
+                <td data-label="ID"><span style="font-weight:700; color:var(--text-muted)">#${student.id}</span></td>
                 <td data-label="Student Details">
                     <div class="student-cell">
                         <div class="student-avatar">${initials}</div>
@@ -426,20 +300,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                 </td>
-                <td data-label="Mobile">
-                    <span style="font-weight: 500;">${escapeHTML(student.mobile)}</span>
-                </td>
-                <td data-label="Course Enrolled">
-                    <span class="course-badge">${escapeHTML(student.course)}</span>
-                </td>
+                <td data-label="Mobile"><span style="font-weight:500;">${escapeHTML(student.mobile)}</span></td>
+                <td data-label="Course Enrolled"><span class="course-badge">${escapeHTML(student.course)}</span></td>
                 <td data-label="Actions" class="actions-cell">
                     <div class="action-buttons">
-                        <button onclick="startEditStudent(${student.id})" class="action-btn edit-btn" title="Edit Student Profile">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                        </button>
-                        <button onclick="triggerDeleteStudent(${student.id}, '${escapeHTML(student.name).replace(/'/g, "\\'")}')" class="action-btn delete-btn" title="Delete Student Profile">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
+                        <button onclick="startEditStudent(${student.id})" class="action-btn edit-btn" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="triggerDeleteStudent(${student.id}, '${escapeHTML(student.name).replace(/'/g, "\\'")}')" class="action-btn delete-btn" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
                     </div>
                 </td>
             `;
@@ -462,85 +328,57 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
     }
 
-    // --- 5. Interactive Toast Notifications ---
     function showToast(title, message, type = 'success') {
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
-        
-        let typeIcon = 'fa-circle-check';
-        if (type === 'error') typeIcon = 'fa-circle-xmark';
-        if (type === 'warning') typeIcon = 'fa-circle-exclamation';
-        if (type === 'secondary') typeIcon = 'fa-circle-info';
+        let icon = 'fa-circle-check';
+        if (type === 'error') icon = 'fa-circle-xmark';
+        if (type === 'warning') icon = 'fa-circle-exclamation';
 
         toast.innerHTML = `
-            <i class="fa-solid ${typeIcon}"></i>
+            <i class="fa-solid ${icon}"></i>
             <div class="toast-content">
                 <h4>${title}</h4>
                 <p>${message}</p>
             </div>
             <button class="toast-close"><i class="fa-solid fa-xmark"></i></button>
         `;
-
         toastContainer.appendChild(toast);
-
-        // Auto remove toast
-        const autoRemoveId = setTimeout(() => {
-            removeToast(toast);
-        }, 4000);
-
-        // Close button listener
+        const auto = setTimeout(() => removeToast(toast), 4000);
         toast.querySelector('.toast-close').addEventListener('click', () => {
-            clearTimeout(autoRemoveId);
+            clearTimeout(auto);
             removeToast(toast);
         });
     }
 
     function removeToast(toast) {
         toast.classList.add('fadeOut');
-        toast.addEventListener('animationend', () => {
-            toast.remove();
-        });
+        toast.addEventListener('animationend', () => toast.remove());
     }
 
-    // --- 6. Helper Functions ---
-    
-    // Stats computations
     function updateStats() {
         statTotalCount.textContent = students.length;
-        
         const courses = new Set(students.map(s => s.course));
         statCoursesCount.textContent = courses.size;
     }
 
-    // DB Mode Status updates
     function updateDbIndicator(mode) {
         if (mode === 'mysql') {
             dbIndicator.className = 'db-indicator mysql-mode';
             dbModeText.textContent = 'MySQL Active';
-            dbIndicator.setAttribute('title', 'Connected to production-ready MySQL connection pooler.');
         } else {
             dbIndicator.className = 'db-indicator sqlite-mode';
-            dbModeText.textContent = 'SQLite Active (Fallback)';
-            dbIndicator.setAttribute('title', 'MySQL server offline or unconfigured. Working on standalone local database.');
+            dbModeText.textContent = 'SQLite Active';
         }
     }
 
-    // Live search event handling with custom debouncer
     let searchTimeout;
     searchInput.addEventListener('input', (e) => {
         const value = e.target.value.trim();
-        
-        // Show/hide clear button
-        if (value) {
-            clearSearchBtn.classList.remove('hidden');
-        } else {
-            clearSearchBtn.classList.add('hidden');
-        }
-
+        if (value) clearSearchBtn.classList.remove('hidden');
+        else clearSearchBtn.classList.add('hidden');
         clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(() => {
-            fetchStudents(value);
-        }, 300); // 300ms debounce
+        searchTimeout = setTimeout(() => fetchStudents(value), 300);
     });
 
     clearSearchBtn.addEventListener('click', () => {
@@ -549,19 +387,9 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchStudents();
     });
 
-    // Escape script injections
     function escapeHTML(str) {
-        return str.replace(/[&<>'"]/g, 
-            tag => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                "'": '&#39;',
-                '"': '&quot;'
-            }[tag] || tag)
-        );
+        return str.replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t] || t));
     }
 
-    // Initial load
     fetchStudents();
 });

@@ -3,32 +3,20 @@ from flask import Flask, request, jsonify, send_from_directory
 
 app = Flask(__name__, static_folder='static', static_url_path='')
 
-# ==========================================
-# ⚙️ DATABASE CONFIGURATION (SIMPLE SETUP)
-# ==========================================
-# If you want to use SQLite (works out of the box, no setup needed): Set to True
-# If you want to use MySQL (requires MySQL server to be running): Set to False
 USE_SQLITE = True
 
-# MySQL connection credentials (only used if USE_SQLITE is False)
 MYSQL_HOST = "localhost"
 MYSQL_USER = "root"
 MYSQL_PASSWORD = "your_mysql_password_here"
 MYSQL_DATABASE = "student_management"
 
 
-# ==========================================
-# 🔌 DATABASE HELPER FUNCTIONS
-# ==========================================
 def get_connection():
-    """Establishes and returns a database connection based on configuration."""
     if USE_SQLITE:
-        # SQLite: Connects to a local file database
         conn = sqlite3.connect("students.db")
-        conn.row_factory = sqlite3.Row  # Allows fetching rows as dictionaries
+        conn.row_factory = sqlite3.Row
         return conn
     else:
-        # MySQL: Connects using standard mysql connector
         import mysql.connector
         conn = mysql.connector.connect(
             host=MYSQL_HOST,
@@ -39,7 +27,6 @@ def get_connection():
         return conn
 
 
-# Initialize the database table automatically on startup
 def init_db():
     conn = get_connection()
     cursor = conn.cursor()
@@ -68,21 +55,15 @@ def init_db():
     conn.commit()
     conn.close()
 
-# Start database table check
+
 init_db()
 
 
-# ==========================================
-# 🌐 WEB SERVER ROUTES (CRUD Rest API)
-# ==========================================
-
-# 1. SERVE FRONTEND PAGE
 @app.route('/')
 def home():
     return send_from_directory('static', 'index.html')
 
 
-# 2. VIEW ALL STUDENTS (or Search Students)
 @app.route('/api/students', methods=['GET'])
 def view_students():
     search = request.args.get('search', '').strip()
@@ -100,7 +81,6 @@ def view_students():
         
     rows = cursor.fetchall()
     
-    # Format database rows into standard JSON lists
     students = []
     for r in rows:
         students.append({
@@ -121,7 +101,6 @@ def view_students():
     })
 
 
-# 3. ADD STUDENT
 @app.route('/api/students', methods=['POST'])
 def add_student():
     data = request.get_json()
@@ -130,14 +109,12 @@ def add_student():
     mobile = data.get('mobile', '').strip()
     course = data.get('course', '').strip()
     
-    # Simple Backend Validation
     if not name or not email or not mobile or not course:
         return jsonify({"success": False, "message": "All fields are required!"}), 400
         
     conn = get_connection()
     cursor = conn.cursor()
     
-    # Check if email is already taken
     if USE_SQLITE:
         cursor.execute("SELECT id FROM students WHERE email = ?", (email,))
     else:
@@ -147,7 +124,6 @@ def add_student():
         conn.close()
         return jsonify({"success": False, "errors": {"email": "Email is already registered!"}}), 400
         
-    # Insert new record
     try:
         if USE_SQLITE:
             cursor.execute("INSERT INTO students (name, email, mobile, course) VALUES (?, ?, ?, ?)", (name, email, mobile, course))
@@ -161,7 +137,6 @@ def add_student():
         return jsonify({"success": False, "message": str(e)}), 500
 
 
-# 4. UPDATE STUDENT
 @app.route('/api/students/<int:student_id>', methods=['PUT'])
 def update_student(student_id):
     data = request.get_json()
@@ -176,7 +151,6 @@ def update_student(student_id):
     conn = get_connection()
     cursor = conn.cursor()
     
-    # Check unique email (excluding current student)
     if USE_SQLITE:
         cursor.execute("SELECT id FROM students WHERE email = ? AND id != ?", (email, student_id))
     else:
@@ -186,7 +160,6 @@ def update_student(student_id):
         conn.close()
         return jsonify({"success": False, "errors": {"email": "Email is already taken!"}}), 400
         
-    # Run update SQL command
     try:
         if USE_SQLITE:
             cursor.execute("UPDATE students SET name = ?, email = ?, mobile = ?, course = ? WHERE id = ?", (name, email, mobile, course, student_id))
@@ -200,7 +173,6 @@ def update_student(student_id):
         return jsonify({"success": False, "message": str(e)}), 500
 
 
-# 5. DELETE STUDENT
 @app.route('/api/students/<int:student_id>', methods=['DELETE'])
 def delete_student(student_id):
     conn = get_connection()
@@ -220,5 +192,4 @@ def delete_student(student_id):
 
 
 if __name__ == '__main__':
-    # Starts the application on http://localhost:5000
     app.run(host='0.0.0.0', port=5000, debug=True)

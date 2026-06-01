@@ -1,11 +1,6 @@
--- MySQL Database Schema for Student Management System
--- Use this script to initialize your MySQL database
-
--- Create Database if not exists
 CREATE DATABASE IF NOT EXISTS student_management;
 USE student_management;
 
--- Create Students Table
 CREATE TABLE IF NOT EXISTS students (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
